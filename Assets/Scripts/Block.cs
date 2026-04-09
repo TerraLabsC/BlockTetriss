@@ -3,6 +3,11 @@ using UnityEngine.EventSystems;
 
 public class Block : MonoBehaviour
 {
+    // ========== Настройки ввода ==========
+    public enum InputMode { Mouse, Touch }
+    [SerializeField] private InputMode inputMode = InputMode.Mouse;
+
+    // ========== Существующие поля ==========
     public const int Size = 5;
     public GameObject figureObject;
     [SerializeField] private Board board;
@@ -21,7 +26,7 @@ public class Block : MonoBehaviour
     private Vector2Int currentDragPoint;
     private Camera mainCamera;
     private Vector2 center;
-    
+
     private bool hasBeenPositioned = false;
 
     [SerializeField] private float dragOffsetDistance = 3f;
@@ -30,7 +35,11 @@ public class Block : MonoBehaviour
 
     private int currentPolyominoIndex;
 
-    [SerializeField] private GameObject Finger;
+    [SerializeField] private GameObject Finger;  // Объект-подсказка (палец)
+
+    // ========== Для сенсорного управления ==========
+    private int activeTouchId = -1;
+    private bool isDragging = false;
 
     private void Awake()
     {
@@ -62,9 +71,9 @@ public class Block : MonoBehaviour
         var polyomino = Polyominus.Get(polyominoIndex);
         var rows = polyomino.GetLength(0);
         var cols = polyomino.GetLength(1);
-        
+
         int minX = cols, maxX = 0, minY = rows, maxY = 0;
-        
+
         for (var r = 0; r < rows; ++r)
         {
             for (var c = 0; c < cols; ++c)
@@ -78,7 +87,7 @@ public class Block : MonoBehaviour
                 }
             }
         }
-        
+
         return new Vector2Int(maxX - minX + 1, maxY - minY + 1);
     }
 
@@ -86,10 +95,10 @@ public class Block : MonoBehaviour
     {
         this.polyominoIndex = polyominoIndex;
         this.currentPolyominoIndex = polyominoIndex;
-        colorIndex = UnityEngine.Random.Range(0, 6);
+        colorIndex = Random.Range(0, 6);
         Hide();
         hasBeenPositioned = false;
-        
+
         var polyomino = Polyominus.Get(polyominoIndex);
         var polyominoRows = polyomino.GetLength(0);
         var polyominoColumns = polyomino.GetLength(1);
@@ -126,7 +135,7 @@ public class Block : MonoBehaviour
                 }
             }
         }
-        
+
         UpdateCollider();
     }
 
@@ -146,77 +155,61 @@ public class Block : MonoBehaviour
         return boxCollider.size;
     }
 
-    private void OnMouseDown()
+    // ========== Универсальный метод начала захвата ==========
+    private void StartDrag(Vector2 screenPosition)
     {
         SetChildSortingOrder(9);
 
-        var mouseWorldPos = mainCamera.ScreenToWorldPoint(Input.mousePosition);
+        Vector3 mouseWorldPos = mainCamera.ScreenToWorldPoint(screenPosition);
         offset = (Vector2)transform.position - (Vector2)mouseWorldPos;
-        
+
         transform.localScale = Vector3.one;
-        
+
         UpdateDragPoint();
         board.Hover(currentDragPoint, polyominoIndex, colorIndex);
         previousDragPoint = currentDragPoint;
-        
-        OffsetFigureForDrag();
 
-        Finger.SetActive(false);
+        OffsetFigureForDrag(screenPosition);
+
+        if (Finger != null) Finger.SetActive(false);
     }
-    private void OffsetFigureForDrag()
+
+    private void OffsetFigureForDrag(Vector2 screenPosition)
     {
-        Vector3 mouseWorldPos = mainCamera.ScreenToWorldPoint(Input.mousePosition);
-        mouseWorldPos.z = 0;
-        
-        Vector3 offsetPosition = mouseWorldPos + new Vector3(
+        Vector3 worldPos = mainCamera.ScreenToWorldPoint(screenPosition);
+        worldPos.z = 0;
+
+        Vector3 offsetPosition = worldPos + new Vector3(
             dragOffsetDirection.x * dragOffsetDistance,
             dragOffsetDirection.y * dragOffsetDistance,
             0
         );
 
         transform.position = offsetPosition;
-
-        offset = (Vector2)transform.position - (Vector2)mouseWorldPos;
+        offset = (Vector2)transform.position - (Vector2)worldPos;
     }
 
-    private void SetChildSortingOrder(int order)
+    private void UpdateDrag(Vector2 screenPosition)
     {
-        var renderers = GetComponentsInChildren<SpriteRenderer>();
-        foreach (var renderer in renderers)
+        Vector3 worldPos = mainCamera.ScreenToWorldPoint(screenPosition);
+        transform.position = (Vector3)((Vector2)worldPos + offset);
+
+        UpdateDragPoint();
+
+        if (currentDragPoint != previousDragPoint)
         {
-            renderer.sortingOrder = order;
+            previousDragPoint = currentDragPoint;
+            board.Hover(currentDragPoint, polyominoIndex, colorIndex);
         }
     }
 
-    private void OnMouseDrag()
-    {
-        var currentMousePosition = Input.mousePosition;
-        
-        if (currentMousePosition != previousMousePosition)
-        {
-            previousMousePosition = currentMousePosition;
-            
-            var mouseWorldPos = mainCamera.ScreenToWorldPoint(Input.mousePosition);
-            transform.position = (Vector3)((Vector2)mouseWorldPos + offset);
-            
-            UpdateDragPoint();
-            
-            if (currentDragPoint != previousDragPoint)
-            {
-                previousDragPoint = currentDragPoint;
-                board.Hover(currentDragPoint, polyominoIndex, colorIndex);
-            }
-        }
-    }
-
-    private void OnMouseUp()
+    private void EndDrag()
     {
         SetChildSortingOrder(8);
-
         previousMousePosition = Vector3.positiveInfinity;
-        
+
         UpdateDragPoint();
-        
+
         if (board.Place(currentDragPoint, polyominoIndex, colorIndex))
         {
             gameObject.SetActive(false);
@@ -230,31 +223,92 @@ public class Block : MonoBehaviour
                 transform.localScale = scale;
             }
         }
+        isDragging = false;
+        activeTouchId = -1;
     }
 
-    public void LearningBlocks()
+    // ========== Мышиное управление (старое) ==========
+    private void OnMouseDown()
     {
-        if (Input.GetKey(KeyCode.R))
+        if (inputMode != InputMode.Mouse) return;
+        StartDrag(Input.mousePosition);
+    }
+
+    private void OnMouseDrag()
+    {
+        if (inputMode != InputMode.Mouse) return;
+        if (Input.mousePosition != previousMousePosition)
         {
-            SetChildSortingOrder(8);
+            previousMousePosition = Input.mousePosition;
+            UpdateDrag(Input.mousePosition);
+        }
+    }
 
-            previousMousePosition = Vector3.positiveInfinity;
+    private void OnMouseUp()
+    {
+        if (inputMode != InputMode.Mouse) return;
+        EndDrag();
+    }
 
-            UpdateDragPoint();
+    // ========== Сенсорное управление ==========
+    private void Update()
+    {
+        if (inputMode != InputMode.Touch) return;
 
-            if (board.Place(currentDragPoint, polyominoIndex, colorIndex))
+        // Обработка касаний
+        foreach (Touch touch in Input.touches)
+        {
+            if (touch.phase == TouchPhase.Began && activeTouchId == -1)
             {
-                gameObject.SetActive(false);
-                blocks.Remove();
-            }
-            else
-            {
-                if (hasBeenPositioned)
+                // Проверяем, попали ли по этому блоку
+                Vector2 worldPoint = mainCamera.ScreenToWorldPoint(touch.position);
+                RaycastHit2D hit = Physics2D.Raycast(worldPoint, Vector2.zero);
+                if (hit.collider != null && hit.collider.gameObject == gameObject)
                 {
-                    transform.localPosition = position;
-                    transform.localScale = scale;
+                    activeTouchId = touch.fingerId;
+                    isDragging = true;
+                    StartDrag(touch.position);
                 }
             }
+            else if (touch.fingerId == activeTouchId && isDragging)
+            {
+                if (touch.phase == TouchPhase.Moved || touch.phase == TouchPhase.Stationary)
+                {
+                    UpdateDrag(touch.position);
+                }
+                else if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled)
+                {
+                    EndDrag();
+                    activeTouchId = -1;
+                    isDragging = false;
+                }
+            }
+        }
+
+        // Если отпустили палец вне списка (например, сбой)
+        if (activeTouchId != -1 && !IsTouchActive(activeTouchId))
+        {
+            EndDrag();
+            activeTouchId = -1;
+            isDragging = false;
+        }
+    }
+
+    private bool IsTouchActive(int fingerId)
+    {
+        foreach (Touch t in Input.touches)
+            if (t.fingerId == fingerId)
+                return true;
+        return false;
+    }
+
+    // ========== Вспомогательные методы ==========
+    private void SetChildSortingOrder(int order)
+    {
+        var renderers = GetComponentsInChildren<SpriteRenderer>();
+        foreach (var renderer in renderers)
+        {
+            renderer.sortingOrder = order;
         }
     }
 
@@ -265,13 +319,13 @@ public class Block : MonoBehaviour
 
     private void UpdateCollider()
     {
-         var polyomino = Polyominus.Get(polyominoIndex);
+        var polyomino = Polyominus.Get(polyominoIndex);
         var rows = polyomino.GetLength(0);
         var cols = polyomino.GetLength(1);
-        
+
         int minX = cols, maxX = 0, minY = rows, maxY = 0;
         bool hasActiveCells = false;
-        
+
         for (var r = 0; r < rows; ++r)
         {
             for (var c = 0; c < cols; ++c)
@@ -286,7 +340,7 @@ public class Block : MonoBehaviour
                 }
             }
         }
-        
+
         if (hasActiveCells)
         {
             float figureCenterX = (minX + maxX) / 2f;
@@ -294,27 +348,21 @@ public class Block : MonoBehaviour
 
             float width = maxX - minX + 1;
             float height = maxY - minY + 1;
-            
+
             float scaledWidth = width + colliderScaleFactor;
             float scaledHeight = height + colliderScaleFactor;
-            
-            boxCollider.size = new Vector2(scaledWidth, scaledHeight);
 
-            boxCollider.offset = new Vector2(
-                figureCenterX - center.x,
-                figureCenterY - center.y
-            );
-            
-            Debug.Log($"Коллайдер фигуры {name}: базовый размер {width}x{height}, увеличен до {scaledWidth}x{scaledHeight}");
+            boxCollider.size = new Vector2(scaledWidth, scaledHeight);
+            boxCollider.offset = new Vector2(figureCenterX - center.x, figureCenterY - center.y);
         }
     }
-    
+
     public void SetPosition(Vector3 newLocalPosition)
     {
         transform.localPosition = newLocalPosition;
         UpdatePositionData();
     }
-    
+
     public int GetPolyominoIndex()
     {
         return currentPolyominoIndex;

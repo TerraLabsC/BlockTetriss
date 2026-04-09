@@ -8880,11 +8880,11 @@ PrefabInstance:
       objectReference: {fileID: 526885976}
     - target: {fileID: 6891884227364873152, guid: 5a7c954fc3d1f734db94ac5682329617, type: 3}
       propertyPath: dragOffsetDirection.x
-      value: -0.5
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6891884227364873152, guid: 5a7c954fc3d1f734db94ac5682329617, type: 3}
       propertyPath: dragOffsetDirection.y
-      value: 0.5
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents:
     - {fileID: 2757872178836585820, guid: 5a7c954fc3d1f734db94ac5682329617, type: 3}
@@ -12093,11 +12093,11 @@ PrefabInstance:
       objectReference: {fileID: 1593645883}
     - target: {fileID: 6891884227364873152, guid: 5a7c954fc3d1f734db94ac5682329617, type: 3}
       propertyPath: dragOffsetDirection.x
-      value: -0.5
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6891884227364873152, guid: 5a7c954fc3d1f734db94ac5682329617, type: 3}
       propertyPath: dragOffsetDirection.y
-      value: 0.5
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents:
     - {fileID: 2757872178836585820, guid: 5a7c954fc3d1f734db94ac5682329617, type: 3}
@@ -18978,6 +18978,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 652425079}
     - target: {fileID: 6891884227364873152, guid: 5a7c954fc3d1f734db94ac5682329617, type: 3}
+      propertyPath: inputMode
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6891884227364873152, guid: 5a7c954fc3d1f734db94ac5682329617, type: 3}
       propertyPath: figureObject
       value: 
       objectReference: {fileID: 595737795}
@@ -18987,11 +18991,11 @@ PrefabInstance:
       objectReference: {fileID: 163567484}
     - target: {fileID: 6891884227364873152, guid: 5a7c954fc3d1f734db94ac5682329617, type: 3}
       propertyPath: dragOffsetDirection.x
-      value: -0.5
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6891884227364873152, guid: 5a7c954fc3d1f734db94ac5682329617, type: 3}
       propertyPath: dragOffsetDirection.y
-      value: 0.5
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents:
     - {fileID: 2757872178836585820, guid: 5a7c954fc3d1f734db94ac5682329617, type: 3}

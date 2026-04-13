@@ -8875,6 +8875,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 1114121637}
     - target: {fileID: 6891884227364873152, guid: 5a7c954fc3d1f734db94ac5682329617, type: 3}
+      propertyPath: inputMode
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6891884227364873152, guid: 5a7c954fc3d1f734db94ac5682329617, type: 3}
       propertyPath: figureObject
       value: 
       objectReference: {fileID: 526885976}
@@ -12087,6 +12091,10 @@ PrefabInstance:
       propertyPath: blocks
       value: 
       objectReference: {fileID: 1114121637}
+    - target: {fileID: 6891884227364873152, guid: 5a7c954fc3d1f734db94ac5682329617, type: 3}
+      propertyPath: inputMode
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 6891884227364873152, guid: 5a7c954fc3d1f734db94ac5682329617, type: 3}
       propertyPath: figureObject
       value: 
@@ -18979,7 +18987,7 @@ PrefabInstance:
       objectReference: {fileID: 652425079}
     - target: {fileID: 6891884227364873152, guid: 5a7c954fc3d1f734db94ac5682329617, type: 3}
       propertyPath: inputMode
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 6891884227364873152, guid: 5a7c954fc3d1f734db94ac5682329617, type: 3}
       propertyPath: figureObject

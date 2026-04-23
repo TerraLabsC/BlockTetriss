@@ -8876,12 +8876,16 @@ PrefabInstance:
       objectReference: {fileID: 1114121637}
     - target: {fileID: 6891884227364873152, guid: 5a7c954fc3d1f734db94ac5682329617, type: 3}
       propertyPath: inputMode
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6891884227364873152, guid: 5a7c954fc3d1f734db94ac5682329617, type: 3}
       propertyPath: figureObject
       value: 
       objectReference: {fileID: 526885976}
+    - target: {fileID: 6891884227364873152, guid: 5a7c954fc3d1f734db94ac5682329617, type: 3}
+      propertyPath: dragOffsetDistance
+      value: 50
+      objectReference: {fileID: 0}
     - target: {fileID: 6891884227364873152, guid: 5a7c954fc3d1f734db94ac5682329617, type: 3}
       propertyPath: dragOffsetDirection.x
       value: 0
@@ -12093,12 +12097,16 @@ PrefabInstance:
       objectReference: {fileID: 1114121637}
     - target: {fileID: 6891884227364873152, guid: 5a7c954fc3d1f734db94ac5682329617, type: 3}
       propertyPath: inputMode
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6891884227364873152, guid: 5a7c954fc3d1f734db94ac5682329617, type: 3}
       propertyPath: figureObject
       value: 
       objectReference: {fileID: 1593645883}
+    - target: {fileID: 6891884227364873152, guid: 5a7c954fc3d1f734db94ac5682329617, type: 3}
+      propertyPath: dragOffsetDistance
+      value: 50
+      objectReference: {fileID: 0}
     - target: {fileID: 6891884227364873152, guid: 5a7c954fc3d1f734db94ac5682329617, type: 3}
       propertyPath: dragOffsetDirection.x
       value: 0
@@ -18987,7 +18995,7 @@ PrefabInstance:
       objectReference: {fileID: 652425079}
     - target: {fileID: 6891884227364873152, guid: 5a7c954fc3d1f734db94ac5682329617, type: 3}
       propertyPath: inputMode
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6891884227364873152, guid: 5a7c954fc3d1f734db94ac5682329617, type: 3}
       propertyPath: figureObject
@@ -18997,6 +19005,10 @@ PrefabInstance:
       propertyPath: TainingFinger
       value: 
       objectReference: {fileID: 163567484}
+    - target: {fileID: 6891884227364873152, guid: 5a7c954fc3d1f734db94ac5682329617, type: 3}
+      propertyPath: dragOffsetDistance
+      value: 50
+      objectReference: {fileID: 0}
     - target: {fileID: 6891884227364873152, guid: 5a7c954fc3d1f734db94ac5682329617, type: 3}
       propertyPath: dragOffsetDirection.x
       value: 0

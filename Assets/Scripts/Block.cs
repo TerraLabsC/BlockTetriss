@@ -4,6 +4,10 @@ using System.Collections;
 
 public class Block : MonoBehaviour
 {
+    // ========== Глобальная блокировка других фигур ==========
+    private static Block currentDraggedBlock = null;
+    public static bool IsAnyBlockDragging => currentDraggedBlock != null;
+
     // ========== Настройки ввода ==========
     public enum InputMode { Mouse, Touch }
     [SerializeField] private InputMode inputMode = InputMode.Mouse;
@@ -38,20 +42,33 @@ public class Block : MonoBehaviour
 
     [SerializeField] private GameObject Finger;  // Объект-подсказка (палец)
 
-    // ========== Для сенсорного управления ==========
+    // ========== Для сенсорного и мышиного управления ==========
     private int activeTouchId = -1;
     private bool isDragging = false;
     private Vector2 dragStartScreenPos;
     private bool dragStarted = false;
     private float dragThreshold = 10f; // пикселей
+
+    // Задержка при сбросе кнопки/касания
+    private float cancelDelay = 0.25f;
     private Coroutine cancelDelayCoroutine;
-    private float touchCancelDelay = 0.1f; // 50 мс
+
+    // Специфичные для мышиного режима флаги ожидания повторного нажатия
+    private bool mouseUpPending = false;
+    private Coroutine mouseCancelCoroutine;
 
     private void Awake()
     {
         mainCamera = Camera.main;
         if (boxCollider == null)
             boxCollider = gameObject.AddComponent<BoxCollider2D>();
+    }
+
+    private void OnDestroy()
+    {
+        // Если этот блок был активным драгом, сбрасываем глобальный флаг
+        if (currentDraggedBlock == this)
+            currentDraggedBlock = null;
     }
 
     public void Initialize()
@@ -164,12 +181,14 @@ public class Block : MonoBehaviour
     // ========== Универсальный метод начала захвата ==========
     private void StartDrag(Vector2 screenPosition)
     {
+        // Устанавливаем глобальный флаг, что этот блок в процессе перетаскивания
+        currentDraggedBlock = this;
+
         SetChildSortingOrder(9);
 
         dragStartScreenPos = screenPosition;
         dragStarted = false;
 
-        // Не вычисляем offset и не двигаем фигуру до тех пор, пока палец не сдвинется на порог
         if (Finger != null) Finger.SetActive(false);
     }
 
@@ -228,9 +247,7 @@ public class Block : MonoBehaviour
         {
             // Не было перемещения – отмена, возвращаем на исходную позицию
             ResetToOriginalPosition();
-            isDragging = false;
-            activeTouchId = -1;
-            dragStarted = false;
+            CleanupDragState();
             return;
         }
 
@@ -244,9 +261,20 @@ public class Block : MonoBehaviour
         {
             ResetToOriginalPosition();
         }
+
+        CleanupDragState();
+    }
+
+    private void CleanupDragState()
+    {
         isDragging = false;
         activeTouchId = -1;
         dragStarted = false;
+        mouseUpPending = false;
+
+        // Сбрасываем глобальный флаг, если это был текущий блок
+        if (currentDraggedBlock == this)
+            currentDraggedBlock = null;
     }
 
     private void ResetToOriginalPosition()
@@ -258,34 +286,115 @@ public class Block : MonoBehaviour
         }
     }
 
-    // ========== Мышиное управление (старое) ==========
-    private void OnMouseDown()
+    // ========== Управление мышью (с защитой от случайного сброса) ==========
+    private void Update()
     {
-        if (inputMode != InputMode.Mouse) return;
-        StartDrag(Input.mousePosition);
-    }
-
-    private void OnMouseDrag()
-    {
-        if (inputMode != InputMode.Mouse) return;
-        if (Input.mousePosition != previousMousePosition)
+        if (inputMode == InputMode.Touch)
         {
-            previousMousePosition = Input.mousePosition;
-            UpdateDrag(Input.mousePosition);
+            HandleTouchInput();
+        }
+        else if (inputMode == InputMode.Mouse)
+        {
+            HandleMouseInput();
         }
     }
 
-    private void OnMouseUp()
+    private void HandleMouseInput()
     {
-        if (inputMode != InputMode.Mouse) return;
-        EndDrag();
+        // Обработка нажатия левой кнопки
+        if (Input.GetMouseButtonDown(0))
+        {
+            // Если мы уже в состоянии ожидания после отпускания кнопки
+            if (mouseUpPending)
+            {
+                StopCoroutine(mouseCancelCoroutine);
+                mouseUpPending = false;
+
+                if (dragStarted)
+                {
+                    // Продолжаем драг: фигура была "в руке" и кнопка вернулась
+                    isDragging = true;
+
+                    // Вместо сохранения старого смещения – центрируем фигуру под текущей позицией мыши
+                    Vector3 worldPos = mainCamera.ScreenToWorldPoint(Input.mousePosition);
+                    worldPos.z = 0;
+
+                    // Применяем то же смещение, что и при обычном старте перетаскивания
+                    Vector3 offsetPosition = worldPos + new Vector3(
+                        dragOffsetDirection.x * dragOffsetDistance,
+                        dragOffsetDirection.y * dragOffsetDistance,
+                        0
+                    );
+                    transform.position = offsetPosition;
+                    offset = (Vector2)transform.position - (Vector2)worldPos;
+
+                    // Немедленно обновляем точку на доске и подсветку
+                    UpdateDragPoint();
+                    board.Hover(currentDragPoint, polyominoIndex, colorIndex);
+                    previousDragPoint = currentDragPoint;
+                }
+                else
+                {
+                    // Драг ещё не начался (не было движения) – просто завершаем
+                    EndDrag();
+                }
+            }
+            // Новое нажатие, если ничего не активно
+            else if (!isDragging)
+            {
+                // Блокируем захват, если уже есть другой активный блок
+                if (IsAnyBlockDragging)
+                    return;
+
+                Vector2 worldPoint = mainCamera.ScreenToWorldPoint(Input.mousePosition);
+                RaycastHit2D hit = Physics2D.Raycast(worldPoint, Vector2.zero);
+                if (hit.collider != null && hit.collider.gameObject == gameObject)
+                {
+                    StartDrag(Input.mousePosition);
+                    isDragging = true;
+                }
+            }
+        }
+
+        // Обработка удержания кнопки
+        if (Input.GetMouseButton(0) && isDragging)
+        {
+            UpdateDrag(Input.mousePosition);
+        }
+
+        // Обработка отпускания кнопки
+        if (Input.GetMouseButtonUp(0) && isDragging)
+        {
+            isDragging = false;
+
+            if (!dragStarted)
+            {
+                // Движения не было – сразу завершаем без задержки
+                EndDrag();
+            }
+            else
+            {
+                // Запускаем корутину ожидания повторного нажатия
+                mouseUpPending = true;
+                mouseCancelCoroutine = StartCoroutine(MouseUpDelayCoroutine());
+            }
+        }
+    }
+
+    private IEnumerator MouseUpDelayCoroutine()
+    {
+        yield return new WaitForSeconds(cancelDelay);
+        // Если после задержки флаг всё ещё активен, значит повторного нажатия не было
+        if (mouseUpPending)
+        {
+            EndDrag();
+        }
+        mouseCancelCoroutine = null;
     }
 
     // ========== Сенсорное управление ==========
-    private void Update()
+    private void HandleTouchInput()
     {
-        if (inputMode != InputMode.Touch) return;
-
         foreach (Touch touch in Input.touches)
         {
             if (touch.phase == TouchPhase.Began)
@@ -302,6 +411,10 @@ public class Block : MonoBehaviour
 
                 if (activeTouchId == -1)
                 {
+                    // Блокируем захват, если уже есть другой активный блок
+                    if (IsAnyBlockDragging)
+                        continue;
+
                     Vector2 worldPoint = mainCamera.ScreenToWorldPoint(touch.position);
                     RaycastHit2D hit = Physics2D.Raycast(worldPoint, Vector2.zero);
                     if (hit.collider != null && hit.collider.gameObject == gameObject)
@@ -329,13 +442,11 @@ public class Block : MonoBehaviour
                 }
             }
         }
-
-        // Если отпустили палец вне списка (например, сбой), проверяем в корутине
     }
 
     private IEnumerator EndDragAfterDelay(int fingerId)
     {
-        yield return new WaitForSeconds(touchCancelDelay);
+        yield return new WaitForSeconds(cancelDelay);
         // Если за время ожидания не начался новый драг с тем же пальцем
         if (activeTouchId == fingerId && !isDragging)
         {
@@ -343,14 +454,6 @@ public class Block : MonoBehaviour
             activeTouchId = -1;
         }
         cancelDelayCoroutine = null;
-    }
-
-    private bool IsTouchActive(int fingerId)
-    {
-        foreach (Touch t in Input.touches)
-            if (t.fingerId == fingerId)
-                return true;
-        return false;
     }
 
     // ========== Вспомогательные методы ==========
